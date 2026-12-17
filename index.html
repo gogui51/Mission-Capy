@@ -377,7 +377,7 @@ body{min-height:100vh;min-height:100dvh}
         </div>
       </form>
       <section id="nextWrap" class="reveal" hidden>
-        <img id="celebration" class="celebration" width="256" height="224" alt="" hidden>
+        <img id="celebration" class="celebration" width="192" height="168" alt="" hidden>
         <svg id="correctionCapy" viewBox="-48 -9 201 94" aria-hidden="true" hidden>
           <use href="#capyDrawing"/>
         </svg>
@@ -613,7 +613,7 @@ body{min-height:100vh;min-height:100dvh}
     lastCelebration=choices[Math.floor(Math.random()*choices.length)];
     const suffix=reducedMotion.matches?"-fixe":"";
     const image=$("celebration");
-    image.src=`assets/capy-${lastCelebration}${suffix}.webp`;
+    image.src=`assets/capy-${lastCelebration}${suffix}.webp?v=2`;
   }
   const finishQuestion=correct=>{
     locked=true;
