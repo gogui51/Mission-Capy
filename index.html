@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Mission Capybara — Calcul mental</title>
+<style>
+:root{color-scheme:light;--ink:#233b35;--muted:#61716b;--cream:#ffffff;--white:#ffffff;--green:#28765c;--green-dark:#18533f;--lime:#dbeaa0;--yellow:#f9d16e;--river:#c6e6df;--line:#e5e7e6;--bad:#9a442e;--good:#19664c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;line-height:1.45;min-height:100vh}
+button,input{font:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #146c87;outline-offset:4px}
+button:disabled{cursor:default;opacity:.6}
+[hidden]{display:none!important}
+.shell{max-width:1080px;margin:auto;padding:26px 26px 32px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(20px,3vw,29px);letter-spacing:-.045em;line-height:1.15} .subtitle{font-size:13px;color:var(--muted);margin-top:4px}
+.board{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr);gap:20px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:26px;box-shadow:0 5px 0 #ededed;overflow:hidden}
+.map-panel{padding:22px 20px 19px;position:relative}.eyebrow{color:var(--green);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.map-title{font-size:23px;letter-spacing:-.04em;line-height:1.2;margin:6px 0}
+.map-note{font-size:14px;color:var(--muted);max-width:330px}
+.map{width:100%;display:block;margin-top:16px;background:#eaf1d9;border-radius:16px;overflow:hidden}
+.stone circle{fill:#f5f1dd;stroke:#8aaa88;stroke-width:2.5}.stone text{font-size:14px;font-weight:800;fill:#587064;text-anchor:middle;dominant-baseline:central}
+.stone.done circle{fill:#25864b;stroke:#185e36}.stone.done text{fill:white}
+.stone.missed circle{fill:#f8d9ba;stroke:#b66a35}.stone.missed text{fill:#864022}
+.stone.current circle{fill:var(--yellow);stroke:#9a6d21;stroke-width:3.5}
+.map-capy{transform:translate(22px,27px);transition:transform .48s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.map-key{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:12px 0 0}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px;border:1px solid #a1af9a}
+.dot.done{background:#25864b;border-color:#185e36}.dot.missed{background:#f8d9ba;border-color:#b66a35}.dot.current{background:var(--yellow);border-color:#9a6d21}
+.quote{display:flex;align-items:center;gap:13px;border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+.quote svg{width:74px;height:62px;flex:none}.quote p{font-size:14px;font-weight:650;max-width:250px}
+.game{padding:26px clamp(18px,4vw,34px);min-height:535px}
+.progress-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;font-weight:800}
+.progress-top .pill{color:var(--green-dark);background:#e7efd6;border-radius:999px;padding:5px 10px;font-size:12px;white-space:nowrap}
+.progress{height:9px;border-radius:999px;background:#e8eadf;overflow:hidden;margin:14px 0 27px}
+.bar{height:100%;border-radius:999px;background:var(--green);width:0;transition:width .35s ease}
+.question-intro{text-align:center;color:var(--muted);font-size:14px;font-weight:700}
+.equation{text-align:center;font-size:clamp(50px,7.8vw,80px);font-weight:850;letter-spacing:-.055em;line-height:1.2;margin:9px 0 21px;color:var(--ink);font-variant-numeric:tabular-nums}
+.answer-row{display:flex;justify-content:center;gap:10px;align-items:stretch}
+.answer{min-width:0;width:128px;background:white;color:var(--ink);border-radius:16px;border:2px solid #a6bba5;text-align:center;font-weight:800;font-size:32px;letter-spacing:.04em;padding:10px 6px;caret-color:var(--green-dark)}
+.answer::placeholder{color:#a3af9e;font-size:28px}.answer:disabled{opacity:1;background:#eef1e7;color:var(--green-dark)}
+.primary{border:0;background:var(--green);color:#fff;border-radius:15px;padding:14px 20px;font-weight:800;box-shadow:0 3px 0 var(--green-dark);min-height:53px;min-width:0}
+.primary:active{transform:translateY(2px);box-shadow:0 1px 0 var(--green-dark)}
+.primary:hover{background:#246b53}
+.secondary{border:1px solid #a8bba9;background:transparent;color:var(--green-dark);border-radius:13px;padding:11px 14px;font-weight:750;min-height:44px}
+.secondary:hover{background:#e8efdf}
+.controls{display:flex;justify-content:center;margin-top:14px;gap:8px;flex-wrap:wrap}
+.feedback{min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 1px 0;font-weight:750;font-size:15px;color:var(--muted)}
+.feedback.good{color:var(--good)}.feedback.try{color:var(--bad)}
+.hint{background:#fff1cb;border:1px solid #e7cf8b;border-radius:14px;padding:12px 15px;margin:8px 0 0;font-size:14px;color:#674d1d;text-align:center}.hint strong{display:block;margin-bottom:3px;color:#513b15}
+.next-wrap{text-align:center;margin-top:14px}.next-wrap .primary{min-width:180px}
+/* Mode de secours utilisable même dans un lecteur HTML qui bloque JavaScript. */
+html:not([data-jeu="actif"]) .map-panel{display:none}
+html:not([data-jeu="actif"]) .board{display:block;max-width:740px;margin:0 auto}
+.fallback-intro{margin:9px 0 17px;font-size:14px;color:var(--muted)}
+.fallback-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fallback-row{display:grid;grid-template-columns:1fr 64px;gap:6px;align-items:center;background:#f1f3e7;border:1px solid var(--line);padding:10px;border-radius:13px}
+.fallback-row label{font-weight:800;font-size:19px;white-space:nowrap}
+.fallback-row input{width:100%;min-width:0;background:white;border:2px solid #a6bba5;border-radius:10px;text-align:center;padding:8px 2px;font-weight:800;font-size:19px;color:var(--ink)}
+.fallback-status{grid-column:1/-1;font-size:12px;font-weight:750;min-height:18px}
+.fallback-correct,.fallback-retry{display:none}
+.fallback-row input:not(:placeholder-shown):valid{border-color:var(--green);background:#e0f1dd}
+.fallback-row input:not(:placeholder-shown):valid~.fallback-status .fallback-correct{display:inline;color:var(--good)}
+.fallback-row input:not(:placeholder-shown):valid~.fallback-status .fallback-wait{display:none}
+.fallback-row input:not(:placeholder-shown):invalid~.fallback-status .fallback-retry{display:inline;color:var(--bad)}
+.fallback-row input:not(:placeholder-shown):invalid~.fallback-status .fallback-wait{display:none}
+@media(max-width:440px){.fallback-list{grid-template-columns:1fr}}
+.tip{font-size:12px;color:var(--muted);text-align:center;margin-top:22px}
+.result{text-align:center}
+.result h2{font-size:31px;letter-spacing:-.04em;line-height:1.1}.result .copy{font-size:14px;color:var(--muted);margin:10px auto 20px;max-width:310px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:18px}.stat{padding:13px 8px;background:#e9efd8;border-radius:16px}.stat strong{display:block;font-size:30px;line-height:1.2;color:var(--green-dark)}.stat span{font-size:12px;font-weight:700;color:var(--muted)}
+.review{text-align:left;border-top:1px solid var(--line);padding-top:14px;margin-bottom:18px}.review h3{font-size:14px;margin-bottom:8px}.review-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(106px,1fr));gap:6px}.review-list li{border:1px solid var(--line);border-radius:10px;padding:7px;text-align:center;font-size:13px;background:#f8f9f8;font-weight:700}.result-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+
+/* Compact single-screen game layout. No clipping or forced hidden scrolling. */
+body{min-height:100vh;min-height:100dvh}
+.shell{max-width:1020px;min-height:100vh;min-height:100dvh;display:grid;align-items:center;padding:12px}
+.board{width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:center}
+.panel{border-radius:22px;box-shadow:0 3px 0 #ededed}
+.game{min-height:0;padding:20px clamp(16px,3vw,26px)}
+.map-panel{padding:16px}
+.map-title{font-size:21px;margin:0 0 4px}
+.map-note{font-size:14px;line-height:1.3}
+.map{margin-top:10px}
+.map-key{margin-top:10px}
+.quote{margin-top:12px;padding-top:10px;gap:10px}
+.quote svg{width:64px;height:52px}
+.progress-top{font-size:14px}
+.progress-top .pill{font-size:13px;padding:4px 10px}
+.progress{height:7px;margin:8px 0 14px}
+.question-intro{font-size:14px}
+.equation{font-size:clamp(50px,7.8vw,76px);line-height:1.04;margin:6px 0 16px}
+.answer{padding:6px 5px;min-height:54px}
+.primary{padding:10px 18px;min-height:48px}
+.secondary{padding:8px 12px;min-height:44px}
+.controls{margin-top:10px}
+.controls:has(button[hidden]),.controls:has(button:disabled){display:none}
+.feedback{min-height:36px;font-size:15px;line-height:1.25;padding:7px 0 0}
+.hint{padding:9px 10px;margin-top:7px;font-size:14px;line-height:1.3}
+.hint strong{margin-bottom:2px}
+.next-wrap{margin-top:8px}
+
+.result h2{font-size:28px}
+.result .copy{margin:7px auto 12px;line-height:1.3}
+.stats{gap:7px;margin-bottom:12px}
+.stat{padding:8px 6px;border-radius:13px}
+.stat strong{font-size:27px}
+.stat span{font-size:12px}
+.review{padding-top:9px;margin-bottom:12px}
+.review h3{margin-bottom:6px}
+.review-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.review-list li{padding:5px 3px;font-size:13px}
+.result-actions{gap:7px}
+.result-actions button{font-size:14px}
+@media(max-width:760px){
+ .shell{padding:10px;align-items:start}
+ .board{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+ .game,.map-panel{width:100%}
+ .game{order:-1;padding:15px 14px 17px}
+ .map-panel{padding:8px 10px 10px}
+ .map-panel .map-title{font-size:16px;text-align:center;margin:0 0 6px}
+ .map-note,.map-key,.quote{display:none}
+ body:has(#hint:not([hidden])) .map-panel .map-title{display:none}
+ .map{height:clamp(100px,22dvh,155px);width:100%;margin:0;background:#c1e6dd}
+ .equation{font-size:clamp(48px,14vw,64px);margin:4px 0 13px}
+ .answer-row{gap:8px}
+ .progress{margin:8px 0 11px}
+ .feedback{font-size:14px}
+ .result-actions button{flex:1 1 120px}
+ body:has(#result:not([hidden])) .map-panel{display:none}
+}
+@media(max-width:375px){
+ .shell{padding:8px}
+ .game{padding:14px 12px 16px}
+ .answer{width:108px}
+ .primary{padding-inline:13px}
+ .review-list li{font-size:12px}
+}
+@media(max-width:760px) and (max-height:560px){
+ .map{height:100px}
+ .game{padding:12px}
+ .progress{margin:6px 0 8px}
+ .equation{font-size:46px;margin:2px 0 9px}
+ .controls{margin-top:7px}
+ .feedback{min-height:32px;padding-top:5px}
+ .result .copy{display:none}
+ .result h2{font-size:25px;margin-bottom:10px}
+ .stat{padding:7px 5px}
+ .result .review{padding-top:7px;margin-bottom:9px}
+ .result .review-list li{padding:4px 3px}
+}
+@media(max-width:760px) and (max-height:460px){
+ .map-panel{display:none}
+ .shell{padding:8px}
+}
+@media(min-width:761px) and (max-height:580px){
+ .map-title{font-size:18px}
+ .map-note,.map-key,.quote{display:none}
+ body:has(#hint:not([hidden])) .map-panel .map-title{display:none}
+ .map{height:clamp(130px,39dvh,210px);background:#c1e6dd}
+ .game{padding:14px}
+}
+
+
+/* Integrated keypad: large touch targets, no native mobile keyboard. */
+.calculation{display:flex;justify-content:center;align-items:center;gap:12px;margin:4px 0 6px}
+.calculation .equation{font-size:clamp(44px,6.7vw,68px);margin:0;line-height:1;white-space:nowrap}
+.equals{font-size:clamp(32px,4.7vw,48px);font-weight:800;color:var(--ink);line-height:1}
+.calculation .answer{width:clamp(78px,18vw,110px);height:62px;min-height:0;padding:4px 3px;font-size:35px;border:2px dashed #75a68e;border-radius:14px;background:#f1f7f3;cursor:default}
+.calculation .answer::placeholder{color:#6b9782;font-size:34px}
+.calculation .answer:disabled{color:var(--green-dark);background:#e9f3ec;border-style:solid}
+.response-tools{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px auto 8px;max-width:400px;min-height:40px}
+.response-tools .feedback{flex:1;min-height:0;padding:0;font-size:14px;line-height:1.25}
+.response-tools .controls{margin:0;flex:none}
+.response-tools .secondary{font-size:13px;min-height:40px;padding:6px 12px;white-space:nowrap}
+#play .hint{margin:0 auto 8px;max-width:400px;padding:6px 10px;font-size:13px;line-height:1.2}
+#play .hint strong{display:inline;margin-right:.2em}
+#play .hint strong::after{content:" :"}
+.keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-width:400px;margin:auto}
+.keypad .key{width:100%;height:clamp(44px,8.2dvh,66px);border:1px solid #e3e9e5;border-radius:13px;color:var(--ink);background:#edf2ef;box-shadow:0 3px 0 #d3ded7;font-size:27px;font-weight:800;padding:0 3px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.keypad .key:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #d3ded7}
+.keypad .key:disabled{opacity:.45;box-shadow:none}
+.keypad .erase{background:#fce9e8;border-color:#f6dfdd;box-shadow:0 3px 0 #ecc7c4;color:#864022;font-size:24px}
+.keypad .confirm{background:var(--green);border-color:var(--green);box-shadow:0 3px 0 var(--green-dark);color:white;font-size:23px}
+.keypad .confirm:not(:disabled):active{box-shadow:0 1px 0 var(--green-dark)}
+/* Les deux étapes partagent le même espace pour garder la carte en place. */
+.round{display:grid}
+.round>*{grid-area:1/1;min-width:0}
+#answerForm[inert]{opacity:0;visibility:hidden;transform:translateY(7px);transition:opacity .17s ease,transform .17s ease,visibility 0s .17s}
+#answerForm[inert].wrong{transition-delay:.22s,.22s,.39s}
+#answerForm.enter{animation:slide-in .32s ease-out}
+.answer.retry{color:#a53627;background:#fff0ee;border:2px solid #d86450;animation:shake .31s ease-out}
+.reveal{align-self:center;display:flex;flex-direction:column;align-items:center;text-align:center;gap:clamp(10px,2dvh,18px);animation:reveal .28s .14s ease-out both}
+.reveal.review-step{animation-delay:.36s}
+.reveal svg{height:clamp(78px,13dvh,120px);width:auto;overflow:visible}
+.reveal:not(.review-step) use{transform-box:fill-box;transform-origin:center bottom;animation:hop .56s .35s ease-in-out}
+.review-step .confetti{display:none}
+.reveal h2{color:var(--good);line-height:1.15;font-size:clamp(32px,5dvh,46px);letter-spacing:-.035em}
+.review-step h2{color:#914a1b}
+.solution{color:var(--good);background:#e8f7ed;border-radius:20px;line-height:1.25;padding:.11em .38em;font-weight:850;font-size:clamp(34px,10.8vw,58px);letter-spacing:-.04em;white-space:nowrap}
+.review-step .solution{color:var(--ink);background:#fff1cd}
+#next{width:min(90%,340px);font-size:clamp(20px,3dvh,25px);min-height:54px;margin-top:6px;touch-action:manipulation}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@keyframes slide-in{from{opacity:0;transform:translateX(36px)}}
+@keyframes reveal{from{opacity:0;transform:translateY(10px) scale(.97)}0%,60%{pointer-events:none}100%{pointer-events:auto}}
+@keyframes hop{35%{transform:translateY(-13px) rotate(-5deg)}65%{transform:translateY(0)}80%{transform:translateY(-4px)}}
+@media(max-height:580px){
+ .reveal{gap:9px}
+ .reveal svg{height:72px}
+ .solution{font-size:clamp(34px,10.8vw,44px)}
+}
+@media(max-width:760px){
+  .shell{padding:8px}.board{gap:8px}
+  .game{padding:12px 12px 14px}
+  .progress{margin:7px 0 10px}
+  .calculation{gap:8px;margin:2px 0 4px}
+  .calculation .equation{font-size:clamp(35px,11.5vw,48px)}
+  .equals{font-size:30px}
+  .calculation .answer{width:clamp(74px,22vw,94px);height:54px;font-size:31px}
+  .calculation .answer::placeholder{font-size:30px}
+  .response-tools{margin:3px auto 6px;min-height:38px;gap:4px}
+  .response-tools .feedback{font-size:13px}
+  .response-tools .secondary{min-height:38px;padding:5px 9px}
+  .keypad{gap:6px}
+  .keypad .key{height:clamp(44px,7.8dvh,58px);font-size:24px;border-radius:11px}
+  .keypad .confirm{font-size:21px}
+  .map-panel{padding:6px 8px 8px}
+  .map-panel .map-title{font-size:15px;margin:0 0 4px}
+  .map{height:clamp(92px,20dvh,135px)}
+  body:has(#hint:not([hidden])) .map{height:clamp(76px,16dvh,110px)}
+}
+@media(max-width:760px) and (max-height:560px){
+  .shell{padding:6px}.board{gap:6px}
+  .game{padding:9px 10px 11px}
+  .progress{margin:5px 0 7px}
+  .calculation .answer{height:48px}
+  .keypad{gap:5px}
+  .keypad .key{height:44px}
+  .response-tools{min-height:32px;margin:2px 0 5px}
+  .response-tools .secondary{min-height:32px}
+  .map{height:88px}
+  body:has(#hint:not([hidden])) .map{height:72px}
+}
+@media(max-width:760px) and (max-height:460px){
+  .map-panel{display:none}
+}
+@media(min-width:761px) and (max-height:580px){
+  .keypad .key{height:44px}
+  .calculation .equation{font-size:46px}
+  .calculation .answer{height:51px}
+}
+
+/* Écran étroit en paysage : clavier à droite du calcul. */
+@media(min-width:500px) and (max-height:460px){
+ .shell:has(#play:not([hidden])){align-items:center;padding:6px}
+ .game:has(#play:not([hidden])){padding:10px}
+ .progress{margin:5px 0 8px}
+ #answerForm{display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr auto 1fr;gap:6px 12px}
+ .calculation{align-self:end;margin:0;gap:5px}
+ .calculation .equation{font-size:clamp(28px,5vw,36px)}
+ .calculation .answer{width:63px;height:44px;font-size:26px}
+ .equals{font-size:25px}
+ .response-tools{margin:0;flex-wrap:wrap;justify-content:center;gap:4px}
+ .response-tools .feedback{font-size:13px;flex:1 1 90px}
+ .response-tools .secondary{min-height:34px;padding:4px}
+ #play .hint{align-self:start;margin:0;padding:4px}
+ .keypad{grid-column:2;grid-row:1/4;width:100%;gap:5px}
+ .reveal{gap:6px}
+ .reveal svg{height:58px}
+ .reveal h2{font-size:28px}
+ .reveal .solution{font-size:36px}
+ #next{min-height:48px;margin-top:3px}
+}
+@media(min-width:761px) and (max-height:460px){
+ .board:has(#play:not([hidden])){grid-template-columns: .8fr 1.2fr}
+ .map-panel{padding:10px}
+}
+/* Le GIF occupe la place disponible sous les scores, même avec dix corrections. */
+.result{display:flex;flex-direction:column;max-height:calc(100dvh - 74px)}
+.result>*{flex:none}
+.result .stats{margin-bottom:0}
+.dance{display:block;width:100%;height:min(36dvh,290px);min-height:0;flex-shrink:1;object-fit:contain;margin:10px auto}
+.result-actions button{padding-inline:9px;line-height:1.2}
+@media(max-width:760px){
+  .shell:has(#result:not([hidden])){align-items:center}
+  .result{max-height:calc(100dvh - 52px)}
+  .dance{height:min(39dvh,310px)}
+}
+@media(max-height:650px){
+  .result .review-list li{padding:3px 1px}
+  .result .review{padding-top:5px;margin-bottom:8px}
+  .result .copy{margin:5px auto 8px}
+  .dance{margin:6px auto}
+  .stat span{display:block;line-height:1.2}
+}
+@media(max-height:480px) and (min-width:500px){
+  .board:has(#result:not([hidden])){display:block;max-width:780px;margin:auto}
+  .board:has(#result:not([hidden])) .map-panel{display:none}
+  .result{display:grid;grid-template-columns:1fr 1.15fr;grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:14px;height:calc(100dvh - 64px);max-height:none}
+  .result h2{grid-column:1;font-size:21px;margin-bottom:6px}
+  .result .copy{display:none}
+  .result .stats{grid-column:1}
+  .dance{grid-column:1;grid-row:3/5;height:100%;margin:0;padding-top:6px}
+  .result .review{grid-column:2;grid-row:1/4;align-self:center;border:none}
+  .result-actions{grid-column:2;grid-row:4}
+  .result:has(.review[hidden]) .result-actions{grid-row:1/5;align-self:center}
+  .result-actions button{flex:1 1 90px;padding:6px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<main class="board" aria-label="Mission Capybara">
+  <aside class="map-panel panel" aria-label="Carte de l'aventure">
+    <h2 class="map-title">Traversons la rivière !</h2>
+    <p class="map-note">Aide Capy à atteindre son goûter. Chaque bonne réponse le fait avancer !</p>
+    <svg class="map" viewBox="0 0 420 238" role="img" id="map" aria-label="Parcours de dix étapes">
+      <defs>
+        <pattern id="waves" width="42" height="27" patternUnits="userSpaceOnUse"><path d="M2 17 Q9 11 16 17 T30 17" fill="none" stroke="#a3d3c8" stroke-width="1.4" stroke-linecap="round"/></pattern>
+      </defs>
+      <rect width="420" height="238" fill="#c1e6dd"/><rect width="420" height="238" fill="url(#waves)"/>
+      <path d="M0 0H420V30Q380 53 332 32T232 38T133 25T0 41Z" fill="#ddebaf"/>
+      <path d="M0 238H420V208Q389 190 351 210T254 208T157 211T75 199T0 213Z" fill="#ddebaf"/>
+      <g stroke="#7aa279" stroke-width="2" stroke-linecap="round" fill="none"><path d="M18 33l-5-10m5 10l2-14m-2 14l8-9M398 205l-5-13m5 13l1-17m-1 17l7-9M50 225l-5-8m5 8l3-13M370 21l-3-9m3 9l7-9"/></g>
+      <path d="M50 77 C94 50 110 95 130 77 S186 57 210 77 S266 95 290 77 S347 56 370 77 Q393 94 370 157 C344 180 314 140 290 157 S236 180 210 157 S155 140 130 157 S73 180 50 157" stroke="#80b8a6" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 8" fill="none"/>
+      <g transform="translate(50 204)" aria-hidden="true"><path d="M-14-7L14-7L10 5H-10Z" fill="#bf8650" stroke="#8f643a" stroke-width="1.4"/><path d="M-9-7Q-11-23 0-23Q11-23 9-7" fill="none" stroke="#8f643a" stroke-width="2"/><circle cx="-6" cy="-10" r="5" fill="#eaa056"/><circle cx="5" cy="-10" r="5" fill="#ecbc63"/><path d="M-10-3H10M-8 1H8" stroke="#e7b47c" stroke-width="1.4"/></g>
+      <g id="stones"></g>
+      <g id="mapCapy" class="map-capy" data-position="-1" aria-hidden="true"><g transform="scale(1.25)"><path d="M-14 2q-3-8 4-10h11l5-6q10-2 13 8v9q-2 5-12 4h-14q-6 0-7-5z" fill="#b87943" stroke="#80542f" stroke-width="1.3"/><circle cx="9" cy="-11" r="3.7" fill="#b87943" stroke="#80542f" stroke-width="1.2"/><circle cx="13" cy="-3" r="1.6" fill="#3b2b24"/><path d="M-5 7v3M8 7v3" stroke="#80542f" stroke-width="3" stroke-linecap="round"/></g></g>
+    </svg>
+    <div class="map-key"><span><i class="dot done"></i> Réussi</span><span><i class="dot missed"></i> À revoir</span><span><i class="dot current"></i> À toi !</span></div>
+    <div class="quote">
+      <svg viewBox="0 0 105 82" aria-hidden="true">
+        <g id="capyDrawing">
+        <ellipse cx="51" cy="74" rx="44" ry="5" fill="#e4dfc6"/>
+        <path d="M13 57Q8 39 23 30Q39 20 64 30L70 22Q89 20 97 35L99 54Q96 65 75 67H30Q16 66 13 57Z" fill="#c8915c" stroke="#835a39" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="75" cy="24" r="9" fill="#c8915c" stroke="#835a39" stroke-width="2.4"/><circle cx="75" cy="24" r="4.5" fill="#e2b78c"/>
+        <path d="M58 47q4-12 20-9h15q5 0 6 10v6q-1 11-17 11H72q-10 0-14-7" fill="#dda774"/>
+        <path d="M87 54q6 3 10 0" fill="none" stroke="#835a39" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="83" cy="38" r="3" fill="#392a23"/><circle cx="95" cy="49" r="2.5" fill="#624431"/>
+        <path d="M21 63v9m23-8v8m29-8v8m15-9v9" stroke="#835a39" stroke-width="6" stroke-linecap="round"/>
+        <path d="M22 33Q30 14 37 30Q51 19 51 32" fill="#8eaf65" stroke="#60864c" stroke-width="1.5" stroke-linejoin="round"/>
+        </g>
+      </svg>
+      <p id="mascot">« Prends ton temps. Tu peux réfléchir dans ta tête ! »</p>
+    </div>
+  </aside>
+  <section class="game panel" aria-label="Jeu de calcul mental">
+    <div id="play" hidden>
+      <div class="progress-top"><span id="stepLabel">Calcul 1 sur 10</span><span class="pill" id="tableLabel">Table de 3</span></div>
+      <div class="progress" role="progressbar" aria-label="Calculs terminés" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" id="progress"><div class="bar" id="bar"></div></div>
+      <div class="round">
+      <form id="answerForm" novalidate>
+        <div class="calculation">
+          <h2 class="equation" id="equation" aria-live="polite"></h2>
+          <span class="equals" aria-hidden="true">=</span>
+          <input class="answer" id="answer" type="text" inputmode="none" readonly autocomplete="off" maxlength="3" placeholder="?" aria-label="Ta réponse" aria-describedby="feedback">
+        </div>
+        <div class="response-tools">
+          <p id="feedback" class="feedback" role="status" aria-live="polite">À toi de jouer !</p>
+          <div class="controls"><button class="secondary" type="button" id="hintBtn">💡 Indice</button></div>
+        </div>
+        <div id="hint" class="hint" hidden><strong>Astuce de Capy</strong><span id="hintText"></span></div>
+        <div class="keypad" role="group" aria-label="Clavier numérique">
+          <button class="key" type="button" data-digit="1">1</button>
+          <button class="key" type="button" data-digit="2">2</button>
+          <button class="key" type="button" data-digit="3">3</button>
+          <button class="key" type="button" data-digit="4">4</button>
+          <button class="key" type="button" data-digit="5">5</button>
+          <button class="key" type="button" data-digit="6">6</button>
+          <button class="key" type="button" data-digit="7">7</button>
+          <button class="key" type="button" data-digit="8">8</button>
+          <button class="key" type="button" data-digit="9">9</button>
+          <button class="key erase" type="button" id="erase" aria-label="Effacer un chiffre">⌫</button>
+          <button class="key" type="button" data-digit="0">0</button>
+          <button class="key confirm" type="button" id="validate" aria-label="Valider">OK</button>
+        </div>
+      </form>
+      <section id="nextWrap" class="reveal" hidden>
+        <svg viewBox="-48 -9 201 94" aria-hidden="true">
+          <g class="confetti" fill="none" stroke-linecap="round" stroke-width="5">
+            <path stroke="#e9a323" d="M-18 17l-5-7M38 5l4-8M115 53l10 4"/>
+            <path stroke="#3a9c77" d="M-7 54l-9 5M112 12l6-8M-30 37l-7-2"/>
+            <path stroke="#e57159" d="M5 32l-7-4M135 24l7-1M87 3l-2-7"/>
+            <path stroke="#78a9e3" d="M9 0l1 7M129 69l3 5M117 34l-6 2"/>
+          </g>
+          <use href="#capyDrawing"/>
+        </svg>
+        <h2 id="verdict"></h2>
+        <p class="solution" id="solution"></p>
+        <button class="primary" id="next" type="button" aria-describedby="verdict solution">Suivant</button>
+      </section>
+      </div>
+    </div>
+    <div id="fallback">
+      <span class="eyebrow">Mode révision hors scripts</span>
+      <h2 class="map-title">10 calculs de tête</h2>
+      <p class="fallback-intro">Si tu vois ce mode, le jeu interactif ne peut pas démarrer dans ton lecteur. Tu peux quand même saisir tes réponses ici : une bonne réponse passe au vert. Pour l'aventure complète, ouvre le fichier téléchargé dans un navigateur.</p>
+      <div class="fallback-list">
+        <div class="fallback-row">
+          <label for="f1">3 × 7 =</label>
+          <input id="f1" type="text" inputmode="numeric" autocomplete="off" pattern="0*21" required placeholder="?" aria-label="3 fois 7">
+          <div class="fallback-status"><span class="fallback-wait">À toi de jouer</span><span class="fallback-correct">✓ Bravo, c'est juste !</span><span class="fallback-retry">Réfléchis encore…</span></div>
+        </div>
+        <div class="fallback-row">
+          <label for="f2">4 × 8 =</label>
+          <input id="f2" type="text" inputmode="numeric" autocomplete="off" pattern="0*32" required placeholder="?" aria-label="4 fois 8">
+          <div class="fallback-status"><span class="fallback-wait">À toi de jouer</span><span class="fallback-correct">✓ Bravo, c'est juste !</span><span class="fallback-retry">Réfléchis encore…</span></div>
+        </div>
+        <div class="fallback-row">
+          <label for="f3">5 × 6 =</label>
+          <input id="f3" type="text" inputmode="numeric" autocomplete="off" pattern="0*30" required placeholder="?" aria-label="5 fois 6">
+          <div class="fallback-status"><span class="fallback-wait">À toi de jouer</span><span class="fallback-correct">✓ Bravo, c'est juste !</span><span class="fallback-retry">Réfléchis encore…</span></div>
+        </div>
+        <div class="fallback-row">
+          <label for="f4">6 × 7 =</label>
+          <input id="f4" type="text" inputmode="numeric" autocomplete="off" pattern="0*42" required placeholder="?" aria-label="6 fois 7">
+          <div class="fallback-status"><span class="fallback-wait">À toi de jouer</span><span class="fallback-correct">✓ Bravo, c'est juste !</span><span class="fallback-retry">Réfléchis encore…</span></div>
+        </div>
+        <div class="fallback-row">
+          <label for="f5">3 × 9 =</label>
+          <input id="f5" type="text" inputmode="numeric" autocomplete="off" pattern="0*27" required placeholder="?" aria-label="3 fois 9">
+          <div class="fallback-status"><span class="fallback-wait">À toi de jouer</span><span class="fallback-correct">✓ Bravo, c'est juste !</span><span class="fallback-retry">Réfléchis encore…</span></div>
+        </div>
+        <div class="fallback-row">
+          <label for="f6">5 × 8 =</label>
+          <input id="f6" type="text" inputmode="numeric" autocomplete="off" pattern="0*40" required placeholder="?" aria-label="5 fois 8">
+          <div class="fallback-status"><span class="fallback-wait">À toi de jouer</span><span class="fallback-correct">✓ Bravo, c'est juste !</span><span class="fallback-retry">Réfléchis encore…</span></div>
+        </div>
+        <div class="fallback-row">
+          <label for="f7">4 × 6 =</label>
+          <input id="f7" type="text" inputmode="numeric" autocomplete="off" pattern="0*24" required placeholder="?" aria-label="4 fois 6">
+          <div class="fallback-status"><span class="fallback-wait">À toi de jouer</span><span class="fallback-correct">✓ Bravo, c'est juste !</span><span class="fallback-retry">Réfléchis encore…</span></div>
+        </div>
+        <div class="fallback-row">
+          <label for="f8">6 × 9 =</label>
+          <input id="f8" type="text" inputmode="numeric" autocomplete="off" pattern="0*54" required placeholder="?" aria-label="6 fois 9">
+          <div class="fallback-status"><span class="fallback-wait">À toi de jouer</span><span class="fallback-correct">✓ Bravo, c'est juste !</span><span class="fallback-retry">Réfléchis encore…</span></div>
+        </div>
+        <div class="fallback-row">
+          <label for="f9">3 × 8 =</label>
+          <input id="f9" type="text" inputmode="numeric" autocomplete="off" pattern="0*24" required placeholder="?" aria-label="3 fois 8">
+          <div class="fallback-status"><span class="fallback-wait">À toi de jouer</span><span class="fallback-correct">✓ Bravo, c'est juste !</span><span class="fallback-retry">Réfléchis encore…</span></div>
+        </div>
+        <div class="fallback-row">
+          <label for="f10">4 × 7 =</label>
+          <input id="f10" type="text" inputmode="numeric" autocomplete="off" pattern="0*28" required placeholder="?" aria-label="4 fois 7">
+          <div class="fallback-status"><span class="fallback-wait">À toi de jouer</span><span class="fallback-correct">✓ Bravo, c'est juste !</span><span class="fallback-retry">Réfléchis encore…</span></div>
+        </div>
+      </div>
+    </div>
+    <div id="result" class="result" hidden>
+      <h2>Mission accomplie !</h2><p class="copy" id="resultMsg">Capy a retrouvé son goûter. Bravo pour tes efforts !</p>
+      <div class="stats"><div class="stat"><strong>10/10</strong><span>calculs terminés</span></div><div class="stat"><strong id="score">0/10</strong><span>du premier coup, sans indice</span></div></div>
+      <img class="dance" src="Capybara-victoire.gif" width="480" height="480" alt="Capy danse de joie sous les confettis !">
+      <section class="review" id="review" hidden><h3>À revoir tranquillement</h3><ul class="review-list" id="reviewList"></ul></section>
+      <div class="result-actions"><button class="primary" type="button" id="restart">Nouvelle aventure ↻</button><button class="secondary" type="button" id="showAll">Voir les 10 calculs</button></div>
+    </div>
+  </section>
+</main>
+
+</div>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const tables = [3,4,5,6];
+  const total = 10;
+  // Une réponse est contrôlée à partir des opérandes affichées.
+  function checkAnswer(a, b, raw) {
+    const value=String(raw).trim();
+    if(!/^[0-9]{1,3}$/.test(value)) return null;
+    return Number(value)===a*b;
+  }
+  // Tests exhaustifs au démarrage, avec résultats de référence indépendants.
+  const reference = {
+    3:[3,6,9,12,15,18,21,24,27,30],
+    4:[4,8,12,16,20,24,28,32,36,40],
+    5:[5,10,15,20,25,30,35,40,45,50],
+    6:[6,12,18,24,30,36,42,48,54,60]
+  };
+  function verifyTables() {
+    for (const a of tables) for(let b=1;b<=10;b++) {
+      const expected=reference[a][b-1];
+      if(checkAnswer(a,b,String(expected))!==true ||
+         checkAnswer(a,b,String(expected+1))!==false ||
+         checkAnswer(a,b,String(expected-1))!==false ||
+         checkAnswer(a,b,"")!==null) throw new Error("Échec du contrôle : "+a+" × "+b);
+    }
+  }
+  let questions = [], index = 0, completed = 0, firstTry = 0, attempts = 0, usedHint = false, locked = false, log = [], allShown = false;
+  const shuffle = arr => {
+    for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]];}
+    return arr;
+  };
+  const pickQuestions = () => {
+    const picked = [], used = new Set();
+    const extra = shuffle([...tables]).slice(0,2);
+    for (const a of tables) {
+      const count = extra.includes(a) ? 3 : 2;
+      const options = shuffle(Array.from({length:9},(_,i)=>i+2));
+      for (const b of options) {
+        const key = [a,b].sort((x,y)=>x-y).join('x');
+        if (used.has(key)) continue;
+        used.add(key); picked.push({a,b});
+        if(picked.filter(q=>q.a===a).length===count) break;
+      }
+    }
+    return shuffle(picked);
+  };
+  const svgNS = "http://www.w3.org/2000/svg";
+  const spots = Array.from({length:10},(_,i)=>({x:i<5?50+i*80:370-(i-5)*80,y:i<5?77:157}));
+  const drawMap = () => {
+    const parent=$("stones");
+    parent.replaceChildren();
+    spots.forEach(({x,y},i)=>{
+      const g=document.createElementNS(svgNS,"g");
+      const entry=log[i];
+      const state=entry?(entry.correct?"done":"missed"):i===completed?"current":"";
+      g.setAttribute("class","stone"+(state?" "+state:""));
+      g.setAttribute("data-step",String(i+1));
+      g.setAttribute("transform",`translate(${x} ${y})`);
+      const c=document.createElementNS(svgNS,"circle");
+      c.setAttribute("r", "19");
+      const t=document.createElementNS(svgNS,"text");
+      t.setAttribute("x","0"); t.setAttribute("y","0");
+      t.textContent=entry?(entry.correct?"✓":"×"):String(i+1);
+      g.append(c,t);parent.append(g);
+    });
+    // Move Capy only when an exercise is actually solved, including on retry.
+    let lastGood=-1;
+    let successes=0;
+    log.forEach((entry,i)=>{if(entry.correct){lastGood=i;successes++;}});
+    const capy=$("mapCapy");
+    const pos=lastGood<0?{x:22,y:27}:{x:spots[lastGood].x,y:spots[lastGood].y-33};
+    capy.style.transition=lastGood<0?"none":"";
+    capy.style.transform=`translate(${pos.x}px, ${pos.y}px)`;
+    capy.setAttribute("data-position",String(lastGood));
+    $("map").setAttribute("aria-label",`${successes} bonnes réponses, ${completed} calculs terminés sur 10. ${lastGood<0?"Capy au départ.":"Capy sur la case "+(lastGood+1)+"."}`);
+  };
+  const progress = () => {
+    $("bar").style.width=(completed*10)+"%";
+    $("progress").setAttribute("aria-valuenow",String(completed));
+    drawMap();
+  };
+  const feedback=(message,style="")=>{$("feedback").className="feedback"+(style?" "+style:"");$("feedback").textContent=message;};
+  const focusAnswer=()=>{if(window.matchMedia("(pointer:fine)").matches)$("answer").focus({preventScroll:true});};
+  const numberKeys=Array.from(document.querySelectorAll(".keypad [data-digit]"));
+  function clearRetry(){
+    if(!$("answer").classList.contains("retry"))return;
+    $("answer").classList.remove("retry");
+    $("answer").value="";
+    feedback("À toi de jouer !");
+  }
+  function appendDigit(digit){
+    if(locked||$("play").hidden)return;
+    clearRetry();
+    const field=$("answer");
+    if(field.value.length<3)field.value+=digit;
+    focusAnswer();
+  }
+  function eraseDigit(){
+    if(locked||$("play").hidden)return;
+    clearRetry();
+    $("answer").value=$("answer").value.slice(0,-1);
+    focusAnswer();
+  }
+  numberKeys.forEach(key=>key.addEventListener("click",()=>appendDigit(key.dataset.digit)));
+  $("erase").addEventListener("click",eraseDigit);
+  document.addEventListener("keydown",event=>{
+    if(event.repeat&&event.key==="Enter"&&!$("play").hidden){event.preventDefault();return;}
+    if($("play").hidden||locked||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(/^[0-9]$/.test(event.key)){event.preventDefault();appendDigit(event.key);}
+    else if(event.key==="Backspace"||event.key==="Delete"){event.preventDefault();eraseDigit();}
+    else if(event.key==="Enter"&&document.activeElement?.tagName!=="BUTTON"){
+      event.preventDefault();validateAnswer();
+    }
+  });
+  const renderQuestion=()=>{
+    const {a,b}=questions[index];
+    attempts=0; usedHint=false; locked=false;
+    $("stepLabel").textContent=`Calcul ${index+1} sur ${total}`;
+    $("tableLabel").textContent=`Table de ${a}`;
+    $("equation").textContent=`${a} × ${b}`;
+    $("answerForm").inert=false;
+    $("answerForm").classList.remove("wrong");
+    $("answerForm").classList.toggle("enter",index>0);
+    $("answer").classList.remove("retry");
+    $("answer").value="";
+    $("nextWrap").hidden=true;$("hint").hidden=true;$("hintBtn").hidden=false;$("hintBtn").disabled=false;
+    feedback("À toi de jouer !");
+    $("mascot").textContent=index===0?"« Prends ton temps. Tu peux réfléchir dans ta tête ! »":index===9?"« Dernier calcul ! On y est presque. »":"« Un calcul après l’autre, on avance ! »";
+    progress();
+    focusAnswer();
+  };
+  const hintFor=(a,b)=>{
+    if(b===10) return `Pour multiplier ${a} par 10, ajoute un zéro à droite de ${a}.`;
+    if(b===2) return `C'est le double de ${a} : ${a} + ${a}.`;
+    if(a===3) return `Fais le double de ${b}, puis ajoute encore ${b}.`;
+    if(a===4) return `Fais le double de ${b}, puis double ce résultat.`;
+    if(a===5) return `Calcule 10 × ${b}, puis prends la moitié.`;
+    return `Calcule 5 × ${b}, puis ajoute ${b}.`;
+  };
+  $("hintBtn").addEventListener("click",()=>{
+    if(locked)return;
+    usedHint=true;$("hintText").textContent=hintFor(questions[index].a,questions[index].b);$("hint").hidden=false;$("hintBtn").disabled=true;
+    focusAnswer();
+  });
+  const finishQuestion=correct=>{
+    locked=true;
+    const {a,b}=questions[index];
+    const independent=correct&&attempts===1&&!usedHint;
+    if(independent)firstTry++;
+    log.push({a,b,independent,correct});
+    completed++;
+    $("hint").hidden=true;
+    $("answerForm").classList.remove("enter");
+    $("answerForm").classList.toggle("wrong",!correct);
+    $("answerForm").inert=true;
+    $("nextWrap").classList.toggle("review-step",!correct);
+    $("verdict").textContent=correct?"Bravo !":"À retenir";
+    $("solution").textContent=`${a} × ${b} = ${a*b}`;
+    $("mascot").textContent=correct?"« Oui ! Une étape de plus ! »":"« Les erreurs aussi nous font apprendre. »";
+    progress();
+    $("next").textContent=completed===total?"Voir le bilan":"Suivant";
+    $("nextWrap").hidden=false;
+    $("next").focus({preventScroll:true});
+  };
+  function validateAnswer(){
+    if(locked||$("answer").classList.contains("retry"))return;
+    const {a,b}=questions[index];
+    const correct=checkAnswer(a,b,$("answer").value);
+    if(correct===null){feedback("Saisis ta réponse.","try");focusAnswer();return;}
+    attempts++;
+    if(correct){finishQuestion(true);return;}
+    $("answer").classList.add("retry");
+    if(attempts>=2){finishQuestion(false);return;}
+    feedback("Pas tout à fait, réessaie !","try");
+    $("mascot").textContent="« Tu peux essayer une autre façon de calculer. »";
+    focusAnswer();
+  }
+  $("validate").addEventListener("click",validateAnswer);
+  $("answerForm").addEventListener("submit",e=>{e.preventDefault();validateAnswer();});
+  const renderReview=()=>{
+    const entries=allShown?log:log.filter(q=>!q.independent);
+    $("review").hidden=entries.length===0;
+    $("review").querySelector("h3").textContent=allShown?"Les 10 calculs de ton aventure":"À revoir tranquillement";
+    $("reviewList").replaceChildren(...entries.map(q=>{
+      const li=document.createElement("li");
+      li.textContent=`${q.a} × ${q.b} = ${q.a*q.b}`;
+      return li;
+    }));
+    $("showAll").textContent=allShown?"Voir seulement ceux à revoir":"Voir les 10 calculs";
+  };
+  const showResult=()=>{
+    $("play").hidden=true;$("result").hidden=false;
+    $("score").textContent=firstTry+"/10";
+    const successes=log.filter(entry=>entry.correct).length;
+    $("resultMsg").textContent=firstTry===10?"Parfait ! Tu as trouvé tous les calculs du premier coup, sans indice.":successes===10?"Capy a retrouvé son goûter. Bravo pour tes efforts !":`Bravo pour tes efforts ! Tu as trouvé ${successes} bonne${successes===1?"":"s"} réponse${successes===1?"":"s"} sur 10.`;
+    $("mascot").textContent=successes===10?"« Merci pour ton aide ! Place au goûter ! »":"« Merci ! On réessaiera les calculs plus difficiles. »";
+    allShown=false;renderReview();$("restart").focus();
+  };
+  $("next").addEventListener("click",()=>{if(!locked)return;if(completed===total){showResult();return;}index++;renderQuestion();});
+  $("showAll").addEventListener("click",()=>{allShown=!allShown;renderReview();});
+  const start=()=>{
+    questions=pickQuestions();index=0;completed=0;firstTry=0;log=[];allShown=false;
+    $("result").hidden=true;$("play").hidden=false;renderQuestion();
+  };
+  $("restart").addEventListener("click",start);
+  // Le jeu ne devient visible qu'une fois complètement initialisé.
+  try {
+    verifyTables();
+    start();
+    $("fallback").hidden=true;
+    document.documentElement.setAttribute("data-jeu","actif");
+  } catch(error) {
+    $("play").hidden=true;
+    $("result").hidden=true;
+    $("fallback").hidden=false;
+    console.error(error);
+  }
+})();
+</script>
+</body>
+</html>
