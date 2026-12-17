@@ -194,8 +194,7 @@ body{min-height:100vh;min-height:100dvh}
 .reveal{align-self:center;display:flex;flex-direction:column;align-items:center;text-align:center;gap:clamp(10px,2dvh,18px);animation:reveal .28s .14s ease-out both}
 .reveal.review-step{animation-delay:.36s}
 .reveal svg{height:clamp(78px,13dvh,120px);width:auto;overflow:visible}
-.reveal:not(.review-step) use{transform-box:fill-box;transform-origin:center bottom;animation:hop .56s .35s ease-in-out}
-.review-step .confetti{display:none}
+.reveal .celebration{display:block;width:auto;height:clamp(78px,13dvh,120px);object-fit:contain}
 .reveal h2{color:var(--good);line-height:1.15;font-size:clamp(32px,5dvh,46px);letter-spacing:-.035em}
 .review-step h2{color:#914a1b}
 .solution{color:var(--good);background:#e8f7ed;border-radius:20px;line-height:1.25;padding:.11em .38em;font-weight:850;font-size:clamp(34px,10.8vw,58px);letter-spacing:-.04em;white-space:nowrap}
@@ -204,10 +203,9 @@ body{min-height:100vh;min-height:100dvh}
 @keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 @keyframes slide-in{from{opacity:0;transform:translateX(36px)}}
 @keyframes reveal{from{opacity:0;transform:translateY(10px) scale(.97)}0%,60%{pointer-events:none}100%{pointer-events:auto}}
-@keyframes hop{35%{transform:translateY(-13px) rotate(-5deg)}65%{transform:translateY(0)}80%{transform:translateY(-4px)}}
 @media(max-height:580px){
  .reveal{gap:9px}
- .reveal svg{height:72px}
+ .reveal svg,.reveal .celebration{height:72px}
  .solution{font-size:clamp(34px,10.8vw,44px)}
 }
 @media(max-width:760px){
@@ -267,7 +265,7 @@ body{min-height:100vh;min-height:100dvh}
  #play .hint{align-self:start;margin:0;padding:4px}
  .keypad{grid-column:2;grid-row:1/4;width:100%;gap:5px}
  .reveal{gap:6px}
- .reveal svg{height:58px}
+ .reveal svg,.reveal .celebration{height:58px}
  .reveal h2{font-size:28px}
  .reveal .solution{font-size:36px}
  #next{min-height:48px;margin-top:3px}
@@ -379,13 +377,8 @@ body{min-height:100vh;min-height:100dvh}
         </div>
       </form>
       <section id="nextWrap" class="reveal" hidden>
-        <svg viewBox="-48 -9 201 94" aria-hidden="true">
-          <g class="confetti" fill="none" stroke-linecap="round" stroke-width="5">
-            <path stroke="#e9a323" d="M-18 17l-5-7M38 5l4-8M115 53l10 4"/>
-            <path stroke="#3a9c77" d="M-7 54l-9 5M112 12l6-8M-30 37l-7-2"/>
-            <path stroke="#e57159" d="M5 32l-7-4M135 24l7-1M87 3l-2-7"/>
-            <path stroke="#78a9e3" d="M9 0l1 7M129 69l3 5M117 34l-6 2"/>
-          </g>
+        <img id="celebration" class="celebration" width="256" height="224" alt="" hidden>
+        <svg id="correctionCapy" viewBox="-48 -9 201 94" aria-hidden="true" hidden>
           <use href="#capyDrawing"/>
         </svg>
         <h2 id="verdict"></h2>
@@ -589,6 +582,7 @@ body{min-height:100vh;min-height:100dvh}
     $("answerForm").classList.toggle("enter",index>0);
     $("answer").classList.remove("retry");
     $("answer").value="";
+    $("celebration").hidden=true;
     $("nextWrap").hidden=true;$("hint").hidden=true;$("hintBtn").hidden=false;$("hintBtn").disabled=false;
     feedback("À toi de jouer !");
     $("mascot").textContent=index===0?"« Prends ton temps. Tu peux réfléchir dans ta tête ! »":index===9?"« Dernier calcul ! On y est presque. »":"« Un calcul après l’autre, on avance ! »";
@@ -608,6 +602,19 @@ body{min-height:100vh;min-height:100dvh}
     usedHint=true;$("hintText").textContent=hintFor(questions[index].a,questions[index].b);$("hint").hidden=false;$("hintBtn").disabled=true;
     focusAnswer();
   });
+  const celebrations=["bras-en-l-air","bond-de-joie","danse-des-fesses"];
+  const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+  let lastCelebration;
+  function showCelebration(correct){
+    $("correctionCapy").toggleAttribute("hidden",correct);
+    $("celebration").hidden=!correct;
+    if(!correct)return;
+    const choices=celebrations.filter(pose=>pose!==lastCelebration);
+    lastCelebration=choices[Math.floor(Math.random()*choices.length)];
+    const suffix=reducedMotion.matches?"-fixe":"";
+    const image=$("celebration");
+    image.src=`assets/capy-${lastCelebration}${suffix}.webp`;
+  }
   const finishQuestion=correct=>{
     locked=true;
     const {a,b}=questions[index];
@@ -620,6 +627,7 @@ body{min-height:100vh;min-height:100dvh}
     $("answerForm").classList.toggle("wrong",!correct);
     $("answerForm").inert=true;
     $("nextWrap").classList.toggle("review-step",!correct);
+    showCelebration(correct);
     $("verdict").textContent=correct?"Bravo !":"À retenir";
     $("solution").textContent=`${a} × ${b} = ${a*b}`;
     $("mascot").textContent=correct?"« Oui ! Une étape de plus ! »":"« Les erreurs aussi nous font apprendre. »";
